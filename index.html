@@ -38,7 +38,6 @@ form{display:flex;gap:8px;margin:16px 0 0}
 #add{background:var(--ink);color:var(--bg);font-size:17px;padding:0 20px}#add:disabled{opacity:.4}
 #pre{min-height:48px;padding:8px 0;color:var(--dim)}#pre b{color:var(--ink)}#pre .bad{color:var(--red)}
 #pre div{overflow-wrap:anywhere}
-#editbar{display:flex;gap:4px;margin-inline:-12px}#del{color:var(--red)}
 </style>
 <main class="in">
 <style>
@@ -54,20 +53,44 @@ form{display:flex;gap:8px;margin:16px 0 0}
 <label class="opt"><input id="aloud" type="checkbox" checked>Say totals out loud</label></div>
 <form id="f"><input id="say" aria-label="Item and price" placeholder="3 yogurts at 1.25" autocomplete="off" enterkeyhint="done"><button id="add">Add</button></form>
 <div id="pre" aria-live="polite"></div>
-<div id="editbar" hidden><button id="del" type="button">Remove item</button><button id="cancel" type="button">Cancel edit</button></div>
 <style>
 .bar{display:flex;align-items:center;border-top:2px solid var(--ink);padding-top:4px}.bar h2{font-size:17px;margin:0;flex:1}
 ul{list-style:none;margin:0;padding:0 0 40px}
 li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;width:100%;text-align:start;padding:10px 0;border-bottom:1px solid var(--line);border-radius:0;font-weight:500}
 li .n{font-size:18px;overflow-wrap:anywhere}li .m{color:var(--dim);font-size:15px;font-weight:400;grid-column:1}
 li .t{font:700 30px/1 "Barlow Condensed",sans-serif;grid-column:2;grid-row:1/3}
-li.on button{background:color-mix(in srgb,var(--tag) 35%,transparent)}
 #eg{padding-bottom:40px}#eg p{margin:8px 0}#eg button{display:block;width:100%;text-align:start;border:1px solid var(--line);margin:8px 0;font-weight:500;padding:10px 12px}
 </style>
 <div class="bar"><h2 id="count">In the cart</h2><button id="undo" type="button" hidden>Undo</button><button id="clear" type="button" hidden>New trip</button></div>
 <ul id="list"></ul>
-<div id="eg"><p>Set your budget, tap Start listening, then say an item and its price. You can type instead. Tap an example to try it:</p><div id="egs"></div><p>You can also say “budget 80”, “how much is left”, “remove milk”, “undo” or “stop listening”.</p></div>
+<div id="eg"><p>Set your budget, tap Start listening, then say an item and its price. You can type instead. Tap an example to try it:</p><div id="egs"></div><p>You can also say “budget 80”, “how much is left”, “remove milk”, “undo” or “stop listening”. To fix the last item, say “make it 3”, “make it 3.79” or “that’s strawberries”.</p></div>
+<style>
+#mem{border-top:2px solid var(--ink);margin-bottom:48px}#mem summary{min-height:48px;padding:12px 0;font-size:17px;font-weight:600;cursor:pointer}
+#mem p{margin:0 0 8px;color:var(--dim)}#mem ul{padding:0}#mem li{display:flex;border-bottom:1px solid var(--line)}
+#mem li span{overflow-wrap:anywhere}#mem li button:last-child{display:block;width:auto;border:0;color:var(--red);padding:0 4px 0 12px}
+#copy{border:1px solid var(--line);margin-top:12px}
+dialog{width:min(100%,560px);max-width:none;margin:auto auto 0;border:0;border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink);padding:20px 16px max(20px,env(safe-area-inset-bottom))}
+dialog::backdrop{background:#0009}@media(min-width:600px){dialog{margin:auto;border-radius:16px}}
+#ef{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 12px;margin:0}#ef label{font-weight:600}.wide{grid-column:1/-1}
+#ef input,#ef select{display:block;width:100%;height:50px;margin-top:4px;border:2px solid var(--ink);border-radius:8px;background:var(--field);color:inherit;font:500 18px Barlow,system-ui,sans-serif;padding:0 12px}
+.step{display:grid;grid-template-columns:50px minmax(0,1fr) 50px;gap:6px;margin-top:4px}#ef .step input{margin:0;text-align:center}.step button{border:2px solid var(--ink);font-size:24px;padding:0}
+#eh{font-weight:400;color:var(--dim)}#mem li{align-items:center;justify-content:space-between}
+#et{font:700 44px/1 "Barlow Condensed",sans-serif}#ok{background:var(--ink);color:var(--bg);min-height:52px;font-size:17px}#del{color:var(--red);text-align:start;padding:0}#cancel{text-align:end;padding:0}
+</style>
+<details id="mem" hidden><summary id="memn"></summary>
+<p>When you rename something it misheard, it remembers.</p><ul id="meml"></ul>
+<button id="copy" type="button">Copy for items.json</button></details>
 </main>
+<dialog id="sheet" aria-label="Edit item"><form id="ef">
+<label class="wide">Item<input id="en" list="names" autocomplete="off"><small id="eh"></small></label><datalist id="names"></datalist>
+<label><span id="epl">Unit cost $</span><input id="ep" inputmode="decimal" autocomplete="off"></label>
+<label>Priced<select id="eu"><option value="each">each</option><option value="lb">per lb</option><option value="oz">per oz</option><option value="kg">per kg</option><option value="g">per gram</option></select></label>
+<div><label for="eq" id="eql">Units</label><div class="step"><button type="button" id="dn" aria-label="Fewer">−</button><input id="eq" inputmode="decimal" autocomplete="off"><button type="button" id="up" aria-label="More">+</button></div></div>
+<label id="ewl">Weighed in<select id="ew"><option value="lb">lb</option><option value="oz">oz</option><option value="kg">kg</option><option value="g">grams</option></select></label>
+<div class="wide" id="et" role="status"></div>
+<button class="wide" id="ok">Save</button>
+<button type="button" id="del">Remove item</button><button type="button" id="cancel">Cancel</button>
+</form></dialog>
 <script id="parser">
 const UNIT='(?:pounds?|lbs?|ounces?|oz|kilograms?|kilos?|kgs?|grams?|g)\\b',NUM='(\\$?(?:\\d+(?:\\.\\d+)?|\\.\\d+))';
 const GRAMS={lb:453.59237,oz:28.349523125,kg:1000,g:1};
@@ -78,6 +101,7 @@ function norm(s){
   const W={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19},T={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
   const w=Object.keys(W).join('|'),t=Object.keys(T).join('|');
   s=' '+s.replace(/[’‘]/g,"'").replace(/[.!?]+\s*$/,'').trim()+' ';
+  s=s.replace(/\b(lbs?|oz|kg)\./gi,'$1').replace(/^(\s*)(?:to|too) (?=\D)/i,'$12 ').replace(/\b(?:to|too)(?= (?:at|for|x)\b| ?@)/gi,'2').replace(/^(\s*)for (?=[a-z].*(?: at | each|@))/i,'$14 ');
   // dictation often hears a price as a clock time ("3:99", "3:50 PM") or splits it ("$3 99")
   s=s.replace(/(\d{1,3})\s?:\s?(\d\d)(?!\d)(?:\s*[ap]\.?m\b\.?)?/gi,'$1.$2').replace(/(\$\d{1,3}) (\d\d)(?=\s*$|\s+(?:an?|per|each|and)\b)/gi,'$1.$2');
   s=s.replace(/(\d),(\d{3})\b/g,'$1$2').replace(/½/g,' 1/2').replace(/¼/g,' 1/4').replace(/¾/g,' 3/4');
@@ -97,6 +121,9 @@ function norm(s){
   s=s.replace(R(`(^\\s*|[^\\d.\\s]\\s+)an? (?=${UNIT})`,'gi'),(m,p)=>/\bper\s+$/i.test(p)?m:p+'1 ');
   return s.replace(/\s+/g,' ').trim();
 }
+function clean(name){let prev;name=name.replace(/[,;:$@=]/g,' ').replace(/\s+/g,' ').trim();
+  do{prev=name;name=name.replace(/^(?:of|at|for|and|then|plus|also|an?|the|add|get|got|some|more|another|it's|is|costs?)\s+/i,'').replace(/\s*\b(?:of|at|for|and|an?|the|is|are|was|costs?|weighs?|weighing|that|price)$/i,'').trim()}while(name!==prev);
+  return name&&name[0].toUpperCase()+name.slice(1)}
 function parseOne(src){
   let s=' '+src+' ',m,q=null,u='',p=null,pu='each',n=1,ps='',off=0;
   const cut=x=>{s=s.replace(x,' ')},price=x=>{ps=x;const v=+x.replace('$','');return !/[.$]/.test(x)&&v>=100?v/100:v};
@@ -124,9 +151,8 @@ function parseOne(src){
   if(p===null||!isFinite(p)||p===0)return null;
   if(q===null&&!u&&((m=s.match(R(`^\\s*(?:add |get )?(\\d{1,3})\\s+(?!pack|count|ct\\b|percent|${UNIT})`)))||(m=s.match(/\s(?:x\s*)?(\d{1,3})\s*$/)))){if(+m[1]){q=+m[1];cut(m[0])}}
   if(q===null)q=pu==='deal'?n:1;
-  let name=s.replace(/\b(?:each|coupon for|coupon|minus)\b/gi,x=>/coupon/i.test(x)?'coupon':' ').replace(/(?<=\s)off(?=\s)/i,neg?' ':'off').replace(/[,;:$@=]/g,' ').replace(/\s+/g,' ').trim(),prev;
-  do{prev=name;name=name.replace(/^(?:of|at|for|and|then|plus|also|an?|the|add|it's|is|costs?)\s+/i,'').replace(/\s*\b(?:of|at|for|and|an?|the|is|are|was|costs?|weighs?|weighing|that|price)$/i,'').trim()}while(name!==prev);
-  name=name?name[0].toUpperCase()+name.slice(1):neg?'Discount':'Item';
+  let name=s.replace(/\b(?:each|coupon for|coupon|minus)\b/gi,x=>/coupon/i.test(x)?'coupon':' ').replace(/(?<=\s)off(?=\s)/i,neg?' ':'off');
+  name=clean(name)||(neg?'Discount':'Item');
   let total,calc;
   if(pu==='total'){total=p;calc=u?`${q} ${u} for ${money(p)}`:q>1?`${q} for ${money(p)}`:''}
   else if(pu==='deal'){total=q/n*p;calc=(q!==n?`${q} at `:'')+`${n} for ${money(p)}`}
@@ -134,7 +160,7 @@ function parseOne(src){
   else{total=q*p;calc=q!==1?`${q} × ${money(p)}`:''}
   if(off){total*=1-off/100;calc=(calc||money(p))+`, ${off}% off`}
   total=Math.round((total+1e-9)*100)/100;if(neg)total=-total;
-  return{name,calc,total,sure:/[.$]/.test(ps)||+ps>=100,text:src};
+  return{name,calc,total,q,u,p,pu,n,neg,off,sure:/[.$]/.test(ps)||+ps>=100,text:src};
 }
 function parse(text){
   const out=[];let acc='';
@@ -152,16 +178,78 @@ function parse(text){
 <script>
 {
 const $=i=>document.getElementById(i),KEY='grocery-budget-v1';
-let st={budget:0,tax:0,items:[],ts:0},past=[],edit=null;
+let st={budget:0,tax:0,items:[],ts:0},past=[],mem;
 const ok=x=>x&&Array.isArray(x.items)&&typeof x.ts==='number';
 const copy=x=>JSON.parse(JSON.stringify(x));
 try{const x=JSON.parse(localStorage.getItem(KEY));if(ok(x))st=x}catch{}
+// ---------- names ----------
+// words: names you typed or corrected. fixes: misheard name -> right name. Both stay on this phone.
+// items.json ships a starter list of both with the site.
+const MEM=KEY+'-names';mem={words:{},fixes:{}};
+try{const x=JSON.parse(localStorage.getItem(MEM));if(x?.words&&x.fixes)mem=x}catch{}
+const saveMem=()=>{try{localStorage.setItem(MEM,JSON.stringify(mem))}catch{}};
+let base={words:{},fixes:{}};
+const own=(o,k)=>Object.hasOwn(o,k)?o[k]:undefined;
+const keyOf=n=>n.toLowerCase().replace(/[^a-z0-9%& ]/g,'').replace(/ies$/,'y').replace(/oes$/,'o').replace(/([^s])s$/,'$1');
+const known=n=>own(mem.words,keyOf(n))||own(base.words,keyOf(n));
+const cap=n=>n&&n[0].toUpperCase()+n.slice(1);
+// how a word sounds, roughly: consonants only
+const sound=n=>keyOf(n).replace(/ /g,'').replace(/ph/g,'f').replace(/th/g,'t').replace(/ck|qu|q/g,'k').replace(/c(?=[eiy])/g,'s').replace(/c(?!h)/g,'k').replace(/z/g,'s').replace(/(.)[aeiouyhw]+/g,'$1').replace(/(.)\1+/g,'$1');
+function dist(a,b){let d=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){let q=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,q+(a[i-1]!==b[j-1]));q=t}}return d[b.length]}
+function rightName(n){
+  const k=keyOf(n),mine=own(mem.fixes,k);
+  if(mine)return mine;
+  if(!k||known(n))return n;
+  const f=own(base.fixes,k);if(f)return cap(f);
+  // single wrong words inside a longer name: "all purpose flower"
+  const w=n.split(' ').map(x=>own(mem.fixes,keyOf(x))||own(base.fixes,x.toLowerCase())||x).join(' ').toLowerCase();
+  if(w!==n.toLowerCase())return cap(w);
+  let best=null,bd=9,tie=false;const j=k.replace(/ /g,'');
+  for(const[x,v]of Object.entries({...base.words,...mem.words})){
+    const y=x.replace(/ /g,''),d=dist(j,y),L=Math.max(j.length,y.length);
+    if(!(d===0||(L>=6&&d===1)||(L>=5&&d/L<=.34&&sound(k)===sound(x))))continue;
+    if(d<bd){best=v;bd=d;tie=false}else if(d===bd&&v!==best)tie=true}
+  return best&&!tie?cap(best):n;
+}
+const trust=n=>{if(n&&n!=='Item'&&!known(n)){mem.words[keyOf(n)]=n;delete mem.fixes[keyOf(n)]}};
+// you renamed something it misheard, so fix it next time too
+function teach(i,name){
+  // "straw berries" was heard fine; changing it is a change of mind, not a correction
+  const same=n=>[base.words,mem.words].some(w=>Object.keys(w).some(k=>k.replace(/ /g,'')===keyOf(n).replace(/ /g,'')));
+  const h=i.heard;trust(name);
+  if(h&&keyOf(h)!==keyOf(name)&&!same(h)&&!keyOf(name).includes(keyOf(h)))mem.fixes[keyOf(h)]=name;
+}
+const isW=u=>Object.hasOwn(GRAMS,u);
+// any item as plain fields: price per unit and number of units
+function fields(i){
+  if(i.p==null)i={...(parse(i.text||'')[0]||{}),...i};
+  let{q=1,u='',p=Math.abs(i.total),pu='each',n=1,off=0}=i;const neg=!!i.neg||i.total<0;
+  if(pu==='deal'){p/=n;pu='each'}
+  if(pu==='total'){p/=q;pu=u||'each'}
+  return{name:i.name,q,u:isW(pu)?u||pu:'',p:p*(1-off/100),pu,neg};
+}
+function build({name,q,u,p,pu,neg}){
+  const w=isW(pu),t=Math.round((q*(w?GRAMS[u]/GRAMS[pu]:1)*p+1e-9)*100)/100;
+  return{name,q,u,p,pu,n:1,off:0,neg,total:neg?-t:t,calc:w?`${q} ${u} × ${money(p)}/${pu}`:q!==1?`${q} × ${money(p)}`:''};
+}
+// a bare whole number is a price only when it comes last: "steak 18", not "2 pizzas"
+const priced=(r,t)=>r.length>0&&r.every(i=>!i.need&&(i.sure||/\d$/.test(norm(t))));
+const read=t=>parse(t);
+// spoken text: put names right, and remember what was actually heard
+const hearItems=t=>read(t).map(i=>i.need||i.name==='Item'?i:{...i,heard:i.name,name:rightName(i.name)});
+// pick the reading that makes most sense as groceries
+function bestOf(alts){let top=alts[0],ts=-9;
+  alts.forEach((t,n)=>{const r=hearItems(t);let v=-n*.4;
+    if(command(t))v+=3;else if(priced(r,t))v+=2+r.filter(i=>known(i.name)).length/r.length*2;
+    else{const w=rightName(clean(norm(t)));if(known(w))v+=1.5}
+    if(v>ts){ts=v;top=t}});return top}
 const cents=n=>Math.round(n*100)/100;
 const spent=(it=st.items)=>cents(it.reduce((a,i)=>a+i.total,0)*(1+(st.tax||0)/100));
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 function save(){st.ts=Date.now();local();draw()}
-function remember(){past.push(copy(st.items));if(past.length>30)past.shift()}
+function remember(){past.push(copy({items:st.items,mem}));if(past.length>30)past.shift()}
 function draw(){
   const s=spent(),left=cents(st.budget-s),h=$('head'),L=$('left'),over=st.budget>0&&left<0;
   h.classList.toggle('over',over);
@@ -172,14 +260,32 @@ function draw(){
   if(document.activeElement!==$('budget'))$('budget').value=st.budget||'';
   if(document.activeElement!==$('tax'))$('tax').value=st.tax||'';
   $('list').replaceChildren(...st.items.slice().reverse().map(i=>{
-    const li=el('li',i.id===edit?'on':''),b=el('button');b.type='button';b.setAttribute('aria-label',`Edit ${i.name}, ${money(i.total)}`);
+    const li=el('li',''),b=el('button');b.type='button';b.setAttribute('aria-label',`Edit ${i.name}, ${money(i.total)}`);
     b.append(el('span','n',i.name),el('span','t',money(i.total)));if(i.calc)b.append(el('span','m',i.calc));
-    b.onclick=()=>startEdit(i);li.append(b);return li}));
+    b.onclick=()=>openEdit(i);li.append(b);return li}));
   const n=st.items.length;$('count').textContent=n?`${n} ${n>1?'items':'item'} in the cart`:'In the cart';
   $('eg').hidden=n>0;$('clear').hidden=!n;$('undo').hidden=!past.length;
+  drawMem();
   preview();
 }
+// "make it 3", "that's strawberries", "change milk to 2 at 3.79"
+function correct(t){
+  const m=t.trim().replace(/[.!?]+$/,'').match(/^(?:no,? |nope,? |sorry,? )?(?:actually|i said|i meant|that's|that is|that should be|make (?:it|that)|change (?:it|that) to|change (?:the )?(.+?) to)[ ,]+(.+)$/i);
+  if(!m)return;
+  const k=m[1]&&keyOf(m[1]),i=k?st.items.findLast(x=>keyOf(x.name).includes(k)):st.items.at(-1);
+  if(!i)return{say:k?`No “${m[1]}” in the cart`:'Nothing to change yet'};
+  const f=fields(i),v=norm(m[2]),r=parse(m[2]);let n;
+  if(/^\d{1,2}(?: of (?:them|those))?$/.test(v)||(f.u&&R(`^\\d+(?:\\.\\d+)? ?${UNIT}$`).test(v)))n={...f,q:parseFloat(v),u:f.u&&/[a-z]$/i.test(v)&&!/of/.test(v)?unitOf(v.replace(/^[\d. ]+/,'')):f.u};
+  else if(r.length===1&&r[0].name==='Item'&&priced(r,m[2])&&!r[0].u&&r[0].q===1)n={...f,p:fields(r[0]).p};
+  else if(r.length===1&&priced(r,m[2]))n={...fields(r[0]),name:r[0].name==='Item'?f.name:rightName(r[0].name)};
+  else if(!/\d/.test(v)&&clean(v))n={...f,name:rightName(clean(v))};
+  else return;
+  const b={...build(n),id:i.id,heard:i.heard};
+  return{say:`Change ${i.name} to ${b.name}${b.calc?' '+b.calc:''}, ${money(b.total)}`,done:`${b.name}, ${b.q!==1&&!b.u?b.q+' for ':''}${money(b.total)}`,
+    go(){remember();if(b.name!==i.name)teach(i,b.name);saveMem();st.items[st.items.findIndex(x=>x.id===i.id)]=b;save()}};
+}
 const command=t=>{let m;
+  if(m=correct(t))return m;
   if(/^undo\W*$/i.test(t))return{say:'Undo the last change',go:undo};
   if(m=norm(t).match(/^(?:set )?(?:my |the )?budget (?:is |of |to |at )*\$?(\d+(?:\.\d+)?)$/i))return{say:`Set the budget to ${money(+m[1])}`,go(){st.budget=+m[1];save()}};
   if(m=t.trim().match(/^(?:remove|delete|take out|put back) (?:the )?(.+?)\W*$/i)){
@@ -188,40 +294,66 @@ const command=t=>{let m;
 };
 function preview(){
   const t=$('say').value,P=$('pre');P.replaceChildren();$('add').disabled=true;
-  $('add').textContent=edit?'Save':'Add';$('editbar').hidden=!edit;
   if(!t.trim())return;
-  const c=!edit&&command(t);
+  const c=command(t);
   if(c){P.append(el('div',c.go?'':'bad',c.say));$('add').disabled=!c.go;return}
-  const r=parse(t);
-  if(!r.length){P.append(el('div','','Add a price, like “milk 3.49”'));return}
+  const r=read(t);
+  if(!r.length||!(priced(r,t)||r.some(i=>i.need))){
+    P.append(el('div','','Add a price, like “milk 3.49”'));
+    return}
   let bad=false;
   for(const i of r){
     if(i.need){bad=true;P.append(el('div','bad',i.need));continue}
     const d=el('div');d.append(el('b','',i.name),i.calc?` ${i.calc} = `:' ',el('b','',money(i.total)));P.append(d)}
   if(bad)return;
   $('add').disabled=false;
-  if(st.budget){const rest=cents(st.budget-spent([...st.items.filter(i=>i.id!==edit),...r]));
+  if(st.budget){const rest=cents(st.budget-spent([...st.items,...r]));
     P.append(el('div',rest<0?'bad':'',rest<0?`Puts you ${money(-rest)} over budget`:`Leaves ${money(rest)}`))}
 }
-function startEdit(i){edit=i.id;$('say').value=i.text;draw();$('say').focus();scrollTo(0,0)}
-function stop(){edit=null;$('say').value='';draw()}
-function undo(){if(past.length){st.items=past.pop();edit=null;save()}}
+function drawMem(){
+  const F=Object.entries(mem.fixes);$('mem').hidden=!F.length;$('memn').textContent=`${F.length} learned ${F.length>1?'corrections':'correction'}`;
+  $('meml').replaceChildren(...F.map(([k,v])=>{const li=el('li'),x=el('button','','Forget');x.type='button';x.setAttribute('aria-label','Forget '+k);
+    x.onclick=()=>{remember();delete mem.fixes[k];saveMem();draw()};li.append(el('span','',`“${k}” is ${v}`),x);return li}));
+}
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(JSON.stringify({items:Object.values(mem.words),fixes:mem.fixes},null,1));$('copy').textContent='Copied'}catch{$('copy').textContent='Couldn’t copy'}
+  setTimeout(()=>$('copy').textContent='Copy for items.json',2000)};
+fetch('items.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(a=>{if(!a)return;
+  const w={};for(const n of a.items||[])w[keyOf(String(n))]=String(n);base={words:w,fixes:a.fixes||{}};
+  $('names').replaceChildren(...Object.values(w).map(n=>{const o=el('option');o.value=cap(n);return o}))}).catch(()=>{});
+// ---------- edit sheet ----------
+let cur=null;
+const num=i=>parseFloat($(i).value.replace(',','.')),show=n=>String(+n.toFixed(4));
+function sheetItem(){const pu=$('eu').value,p=num('ep'),q=num('eq'),name=$('en').value.trim();
+  return name&&p>0&&q>0?build({name,q,u:isW(pu)?$('ew').value:'',p:cur.f.p.toFixed(4)==p.toFixed(4)?cur.f.p:p,pu,neg:cur.f.neg}):null}
+function sheetDraw(){const w=isW($('eu').value),i=sheetItem();$('ewl').hidden=!w;$('eql').textContent=w?'Weight':'Units';
+  $('et').textContent=i?money(i.total):'—';$('ok').disabled=!i}
+function openEdit(i){const f=fields(i);cur={id:i.id,f};
+  $('en').value=f.name;$('ep').value=show(f.p);$('eu').value=f.pu;$('eq').value=show(f.q);$('ew').value=f.u||'lb';$('eh').textContent=i.heard&&i.heard!==f.name?`Heard “${i.heard}”`:'';$('epl').textContent=f.neg?'Amount off $':'Unit cost $';
+  sheetDraw();pauseVoice();$('sheet').showModal();$('ok').focus()}
+for(const k of['en','ep','eu','eq','ew'])$(k).addEventListener('input',sheetDraw);
+$('eu').addEventListener('change',()=>{if(isW($('eu').value))$('ew').value=$('eu').value;sheetDraw()});
+$('up').onclick=()=>{$('eq').value=show((num('eq')||0)+1);sheetDraw()};
+$('dn').onclick=()=>{const q=num('eq')||0;if(q>1)$('eq').value=show(q-1);sheetDraw()};
+$('ef').onsubmit=e=>{e.preventDefault();const n=sheetItem(),at=st.items.findIndex(x=>x.id===cur.id);if(!n)return;
+  if(at>=0){remember();const o=st.items[at];n.id=cur.id;n.heard=o.heard;if(n.name!==o.name)teach(o,n.name);st.items[at]=n;saveMem();save()}$('sheet').close()};
+$('del').onclick=()=>{const i=st.items.find(x=>x.id===cur.id);if(i){remember();st.items=st.items.filter(x=>x!==i);save()}$('sheet').close()};
+$('cancel').onclick=()=>$('sheet').close();
+$('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').close()};
+$('sheet').onclose=()=>resume();
+function undo(){if(past.length){({items:st.items,mem}=past.pop());saveMem();save()}}
 function commit(list){
-  const r=list.map(({name,calc,total,text},k)=>({id:Date.now().toString(36)+k+Math.random().toString(36).slice(2,6),name,calc,total,text}));
-  remember();
-  const at=edit?st.items.findIndex(i=>i.id===edit):-1;
-  if(at>=0)st.items.splice(at,1,...r);else st.items.push(...r);
-  edit=null;$('say').value='';save()}
+  const r=list.map(({name,calc,total,q,u,p,pu,n,neg,off,heard},k)=>({id:Date.now().toString(36)+k+Math.random().toString(36).slice(2,6),name,calc,total,q,u,p,pu,n,neg,off,...(heard?{heard}:{})}));
+  remember();r.forEach(i=>{if(!i.heard&&!i.neg)trust(i.name)});saveMem();st.items.push(...r);$('say').value='';save();return r}
 $('f').onsubmit=e=>{e.preventDefault();preview();if($('add').disabled)return;
-  const t=$('say').value,c=!edit&&command(t);
+  const t=$('say').value,c=command(t);
   if(c){$('say').value='';c.go();return}
-  commit(parse(t));$('say').focus()};
+  commit(read(t));$('say').focus()};
 $('say').oninput=preview;
 for(const k of['budget','tax']){$(k).oninput=()=>{const v=parseFloat($(k).value.replace(/[^\d.]/g,''));st[k]=v>0?v:0;save()};
   $(k).onkeydown=e=>{if(e.key==='Enter')$('say').focus()}}
-$('del').onclick=()=>{remember();st.items=st.items.filter(i=>i.id!==edit);edit=null;$('say').value='';save()};
-$('cancel').onclick=stop;$('undo').onclick=undo;
-$('clear').onclick=()=>{remember();st.items=[];edit=null;$('say').value='';save()};
+$('undo').onclick=undo;
+$('clear').onclick=()=>{remember();st.items=[];$('say').value='';save()};
 $('egs').append(...['milk 3.49','3 yogurts at 1.25','2.3 pounds of chicken at 4.99 a pound','4 avocados at 2 for 5 dollars','coupon 1.50'].map(x=>{const b=el('button','',x);b.type='button';b.onclick=()=>{$('say').value=x;preview();scrollTo(0,0)};return b}));
 draw();
 
@@ -245,20 +377,22 @@ function say(t,then){
   say.u=u;synth.cancel();synth.speak(u);
 }
 const resume=(ms=300)=>{clearTimeout(next);if(on)next=setTimeout(listen,ms)};
+function pauseVoice(){clearTimeout(next);const r=rec;rec=null;try{r?.abort()}catch{}}
 function off(msg,bad){on=false;run++;held=null;clearTimeout(next);const r=rec;rec=null;try{r?.abort()}catch{}
   synth?.cancel();talking=false;lock?.release?.();lock=null;label();if(msg!=null)note(msg,bad)}
 function listen(){
-  if(!on||rec||talking||document.hidden)return;
-  const r=rec=new SR(),born=Date.now();let text='',timer=0,closed=false;
-  r.lang='en-US';r.continuous=false;r.interimResults=true;r.maxAlternatives=1;
+  if(!on||rec||talking||document.hidden||$('sheet').open)return;
+  const r=rec=new SR(),born=Date.now();let text='',alts=[],timer=0,closed=false;
+  r.lang='en-US';r.continuous=false;r.interimResults=true;r.maxAlternatives=5;
   const close=()=>{if(closed)return;closed=true;clearTimeout(timer);if(rec!==r)return;rec=null;
     try{r.abort()}catch{}
     if(!on)return;
-    if(text.trim()){fails=0;hear(text.trim())}
+    if(text.trim()){fails=0;hear(bestOf(alts))}
     else{fails=Date.now()-born<1000?fails+1:0;
       fails>5?off('Listening keeps cutting out. Tap to start again.',true):resume(300+fails*400)}};
   const arm=ms=>{clearTimeout(timer);timer=setTimeout(()=>{try{r.stop()}catch{}setTimeout(close,700)},ms)};
-  r.onresult=e=>{if(closed)return;text=[...e.results].map(x=>x[0].transcript).join(' ');note(text);arm(QUIET)};
+  r.onresult=e=>{if(closed)return;text=[...e.results].map(x=>x[0].transcript).join(' ');
+    alts=[...new Set([0,1,2,3,4].map(n=>[...e.results].map(x=>(x[n]||x[0]).transcript).join(' ').trim()))].filter(Boolean);note(text);arm(QUIET)};
   r.onerror=e=>{
     if(rec!==r)return;
     if(e.error==='not-allowed'||e.error==='service-not-allowed')off('Safari can’t use the microphone. Allow it for this site, and turn on Dictation in Settings > General > Keyboard.',true);
@@ -269,8 +403,6 @@ function listen(){
   try{r.start()}catch{close()}
 }
 const named=r=>r.length&&r.every(i=>!i.need&&i.name!=='Item');
-// a bare whole number is a price only when it comes last: "steak 18", not "2 pizzas"
-const priced=(r,t)=>r.length&&r.every(i=>!i.need&&(i.sure||/\d$/.test(norm(t))));
 function hear(t){
   const back=(m,x)=>{note(x??m);say(m,()=>resume())};
   const c=t.toLowerCase().replace(/[^\w\s'.$]/g,'').replace(/\.$/,'').trim();
@@ -279,17 +411,17 @@ function hear(t){
   if(/^(undo|undo that|scratch that|take that back)$/.test(c)){held=null;if(past.length){undo();back(`Undone. ${status()}`)}else back('Nothing to undo.');return}
   if(/(how much|what).*(left|spent|total|have i)|^(total|status)$/.test(c)){back(status());return}
   const k=command(t);
-  if(k){held=null;if(k.go){k.go();back(`${k.say.replace(/^Set the budget to/,'Budget').replace(/^Remove /,'Removed ')}. ${status()}`)}else back(k.say);return}
+  if(k){held=null;if(k.go){k.go();back(`${k.done||k.say.replace(/^Set the budget to/,'Budget').replace(/^Remove /,'Removed ')}. ${status()}`)}else back(k.say);return}
   if(held&&Date.now()>held.until)held=null;
-  let text=t,r=parse(t);
+  let text=t,r=hearItems(t);
   if(held&&!(named(r)&&priced(r,t))){
     const more=held.weight&&/^\$?\d+(\.\d+)?$/.test(norm(t))?norm(t).replace('$','')+' pounds':held.price&&/^\d{1,2}$/.test(norm(t))?'$'+norm(t):t;
-    const j=held.text+' '+more,q=parse(j);
+    const j=held.text+' '+more,q=hearItems(j);
     if(q.length){text=j;r=q}
   }
   const hold=(ask,x={})=>{held={text,until:Date.now()+20000,...x};if(ask)back(ask,`${text} … ${ask}`);else{note(text);resume()}};
   if(r.some(i=>i.need)){hold('How much does it weigh?',{weight:true});return}
-  if(!r.length||!priced(r,text)){hold(/\d/.test(norm(text))?'What’s the price?':'',{price:true});return}
+  if(!r.length||!priced(r,text)){hold(/\d/.test(norm(text))||known(rightName(clean(norm(text))))?'What’s the price?':'',{price:true});return}
   if(!named(r)&&!held){hold('What item is that?');return}
   held=null;commit(r);
   const l=r.map(i=>`${i.name}, ${money(i.total)}.`).join(' ');
