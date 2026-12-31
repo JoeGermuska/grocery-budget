@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Grocery budget</title>
+<meta name="description" content="Keep a grocery trip within budget by talking to your phone.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16150f);--ink:light-dark(#15140f,#f6f3e6);--dim:light-dark(#5d5a4e,#b5b09c);--line:light-dark(#dedbd0,#3a3729);--field:light-dark(#fff,#24221a);--tag:#ffd91a;--red:light-dark(#c4001a,#ff7b7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:620px;margin:auto;padding-inline:16px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;background:none;cursor:pointer;font-weight:600;padding:0 12px}
+:focus-visible{outline:3px solid #2457ff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:linear-gradient(90deg,#fff3ae var(--used,0%),var(--tag) var(--used,0%));color:#15140f;padding:14px 0 16px}
+header.over{background:#c4001a;color:#fff}
+h1{font-size:16px;font-weight:600;margin:0}
+#left{font:700 clamp(84px,27vw,136px)/.86 "Barlow Condensed",Impact,sans-serif;display:flex;align-items:flex-start;margin:10px 0 8px;letter-spacing:-.02em}
+#left small{font-size:.42em;line-height:1;margin:.06em .06em 0;letter-spacing:0}
+#left em{font:600 20px/1 Barlow,sans-serif;letter-spacing:0;align-self:flex-end;margin:0 0 10px 6px}
+.sum{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.sum label{display:flex;align-items:center;gap:6px}
+.sum input{height:44px;font-size:17px;font-weight:600;border:2px solid currentColor;border-radius:8px;background:transparent;padding:0 8px}
+#spent{flex-basis:100%}.sum input::placeholder{color:inherit;opacity:.65}#budget{width:104px}#tax{width:64px}
+</style>
+<header id="head"><div class="in"><h1>Grocery budget</h1>
+<div id="left" role="status">$0</div>
+<div class="sum"><span id="spent">$0.00 spent</span><label>Budget $<input id="budget" inputmode="decimal" autocomplete="off" placeholder="100"></label><label>Tax %<input id="tax" inputmode="decimal" autocomplete="off" placeholder="0"></label></div>
+</div></header>
+<style>
+form{display:flex;gap:8px;margin:16px 0 0}
+#say{flex:1;height:54px;font-size:18px;border:2px solid var(--ink);border-radius:8px;background:var(--field);padding:0 12px}
+#add{background:var(--ink);color:var(--bg);font-size:17px;padding:0 20px}#add:disabled{opacity:.4}
+#pre{min-height:48px;padding:8px 0;color:var(--dim)}#pre b{color:var(--ink)}#pre .bad{color:var(--red)}
+#pre div{overflow-wrap:anywhere}
+#editbar{display:flex;gap:4px;margin-inline:-12px}#del{color:var(--red)}
+</style>
+<main class="in">
+<style>
+#talk{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:76px;margin-top:16px;background:var(--ink);color:var(--bg);font-size:22px}
+#talk svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#talk[aria-pressed=true]{background:#0b6b3a;color:#fff}
+#talk[aria-pressed=true] svg{animation:p 1.4s infinite}@keyframes p{50%{opacity:.35}}
+#heard{min-height:30px;margin:8px 0 0;font-size:18px;overflow-wrap:anywhere}#heard.bad{color:var(--red)}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px}.opt input{width:22px;height:22px;accent-color:#0b6b3a}
+</style>
+<div id="voice"><button id="talk" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg><span id="talkt">Start listening</span></button>
+<p id="heard" aria-live="polite"></p>
+<label class="opt"><input id="aloud" type="checkbox" checked>Say totals out loud</label></div>
+<form id="f"><input id="say" aria-label="Item and price" placeholder="3 yogurts at 1.25" autocomplete="off" enterkeyhint="done"><button id="add">Add</button></form>
+<div id="pre" aria-live="polite"></div>
+<div id="editbar" hidden><button id="del" type="button">Remove item</button><button id="cancel" type="button">Cancel edit</button></div>
+<style>
+.bar{display:flex;align-items:center;border-top:2px solid var(--ink);padding-top:4px}.bar h2{font-size:17px;margin:0;flex:1}
+ul{list-style:none;margin:0;padding:0 0 40px}
+li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;width:100%;text-align:start;padding:10px 0;border-bottom:1px solid var(--line);border-radius:0;font-weight:500}
+li .n{font-size:18px;overflow-wrap:anywhere}li .m{color:var(--dim);font-size:15px;font-weight:400;grid-column:1}
+li .t{font:700 30px/1 "Barlow Condensed",sans-serif;grid-column:2;grid-row:1/3}
+li.on button{background:color-mix(in srgb,var(--tag) 35%,transparent)}
+#eg{padding-bottom:40px}#eg p{margin:8px 0}#eg button{display:block;width:100%;text-align:start;border:1px solid var(--line);margin:8px 0;font-weight:500;padding:10px 12px}
+</style>
+<div class="bar"><h2 id="count">In the cart</h2><button id="undo" type="button" hidden>Undo</button><button id="clear" type="button" hidden>New trip</button></div>
+<ul id="list"></ul>
+<div id="eg"><p>Set your budget, tap Start listening, then say an item and its price. You can type instead. Tap an example to try it:</p><div id="egs"></div><p>You can also say “budget 80”, “how much is left”, “remove milk”, “undo” or “stop listening”.</p></div>
+</main>
+<script id="parser">
+const UNIT='(?:pounds?|lbs?|ounces?|oz|kilograms?|kilos?|kgs?|grams?|g)\\b',NUM='(\\$?(?:\\d+(?:\\.\\d+)?|\\.\\d+))';
+const GRAMS={lb:453.59237,oz:28.349523125,kg:1000,g:1};
+const unitOf=u=>/^(p|l)/i.test(u)?'lb':/^o/i.test(u)?'oz':/^k/i.test(u)?'kg':'g';
+const money=n=>(n<0?'−':'')+'$'+Math.abs(n).toFixed(2);
+const R=(s,f='i')=>new RegExp(s,f);
+function norm(s){
+  const W={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19},T={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+  const w=Object.keys(W).join('|'),t=Object.keys(T).join('|');
+  s=' '+s.replace(/[’‘]/g,"'").replace(/[.!?]+\s*$/,'').trim()+' ';
+  s=s.replace(/(\d),(\d{3})\b/g,'$1$2').replace(/½/g,' 1/2').replace(/¼/g,' 1/4').replace(/¾/g,' 3/4');
+  s=s.replace(/\bthree[ -]quarters? (?:of )?(?:an? )?(?=pound|lb|ounce|oz|kilo)/gi,'0.75 ');
+  // "four ninety-nine" -> 4.99, then remaining number words
+  s=s.replace(R(`\\b(${w}) (?:(${t})(?:[ -](${w}))?|(ten|eleven|twelve|\\w+teen))\\b(?! cent)`,'gi'),(m,a,b,c,d)=>{a=W[a.toLowerCase()];const e=d?W[d.toLowerCase()]:T[b.toLowerCase()]+(c?W[c.toLowerCase()]:0);return e>9&&e<100?a+'.'+e:m});
+  s=s.replace(R(`\\b(${t})(?:[ -](${w}))?\\b`,'gi'),(m,b,c)=>T[b.toLowerCase()]+(c?W[c.toLowerCase()]:0));
+  s=s.replace(R(`\\b(${w})\\b`,'gi'),m=>W[m.toLowerCase()]);
+  s=s.replace(/(\d+)\s+(?:and\s+)?([1-3])\/([2-4])(?!\d)/g,(m,a,b,c)=>+(+a+b/c).toFixed(3)).replace(/(^|\s)([1-3])\/([2-4])(?=\s)/g,(m,p,b,c)=>p+ +(b/c).toFixed(3));
+  s=s.replace(/(\d+) and an? (half|quarter)/gi,(m,a,h)=>a+(/h/i.test(h)?'.5':'.25'));
+  s=s.replace(/\ban? (pound|kilo) and a (half|quarter)/gi,(m,u,h)=>(/h/i.test(h)?'1.5 ':'1.25 ')+u+'s');
+  s=s.replace(/\b(?:an? )?(half|quarter)[ -](?:of )?(?:an? )?(?=(?:pound|lb|ounce|oz|kilo))/gi,(m,h)=>/h/i.test(h)?'0.5 ':'0.25 ');
+  s=s.replace(/\$?(\d+) (?:dollars?|bucks?)(?: and)? (\d{1,2}) cents?\b/gi,(m,a,b)=>`$${a}.${b.padStart(2,0)}`);
+  s=s.replace(/\$?(\d+) (?:dollars?|bucks?)(?: and)? (\d\d)\b(?!\s*\w*(?:pound|oz|ounce))/gi,'$$$1.$2').replace(/\ba dollar(?: and)? (\d\d)\b(?: cents)?/gi,'$$1.$1').replace(/\ba dollar\b/gi,'$$1');
+  s=s.replace(/\$?(\d+(?:\.\d+)?) (?:dollars?|bucks?)\b/gi,'$$$1').replace(/(\d+)\s*(?:cents?\b|¢)/gi,(m,a)=>'$'+(a/100).toFixed(2));
+  s=s.replace(/(^|[^\d.\s$])(\s+)(\d{1,2}) (\d\d)(?=\s*$| (?:an? |per |each))/gi,'$1$2$3.$4');
+  s=s.replace(R(`(^\\s*|[^\\d.\\s]\\s+)an? (?=${UNIT})`,'gi'),(m,p)=>/\bper\s+$/i.test(p)?m:p+'1 ');
+  return s.replace(/\s+/g,' ').trim();
+}
+function parseOne(src){
+  let s=' '+src+' ',m,q=null,u='',p=null,pu='each',n=1,ps='',off=0;
+  const cut=x=>{s=s.replace(x,' ')},price=x=>{ps=x;const v=+x.replace('$','');return !/[.$]/.test(x)&&v>=100?v/100:v};
+  if(m=s.match(/(\d+(?:\.\d+)?)\s*(?:%|percent) off/i)){off=+m[1];cut(m[0])}
+  const neg=!off&&/\b(coupon|discount|minus)\b|\boff\b(?! brand)/i.test(s);
+  if(m=s.match(R(`(?:\\b(?:at|for)|@)?\\s*${NUM}\\s*(?:/|per |an? )\\s*(${UNIT})`))){p=price(m[1]);pu=unitOf(m[2]);cut(m[0])}
+  else if(m=s.match(R(`(?:\\bat|@)?\\s(\\d+)\\s*(?:for|/)\\s*${NUM}`))){n=+m[1]||1;p=price(m[2]);pu='deal';ps='$';cut(m[0])}
+  // weight
+  if(m=s.match(R(`(?:weigh\\w* )?(?<![\\d.$])${NUM}[ -]?(${UNIT})(?![ -]*(?:bag|box|pack|can|jar|bottle|tub|container|carton)s?)`))){
+    const w=unitOf(m[2]),big=w==='lb'||w==='kg',rest=s.replace(m[0],' ');
+    if(GRAMS[pu]){q=+m[1].replace('$','');u=w;s=rest}
+    else if(p===null&&big){const a=rest.match(R(`(?:\\bat|@)\\s*${NUM}(?!\\s*(?:each|total))`));q=+m[1];u=w;s=rest;
+      if(a){p=price(a[1]);pu=w;cut(a[0])}else pu='total'}
+  }
+  if(GRAMS[pu]&&q===null)return{need:`Add the weight, like “2.3 ${pu==='lb'?'pounds':pu}”`};
+  if(p===null){
+    // package sizes such as "12 oz" are part of the name, not a price
+    const keep=[];s=s.replace(R(`(\\d+(?:\\.\\d+)?|\\.\\d+)(?:[ -]?${UNIT}|%|[ -](?:pack|count|ct)\\b)`,'gi'),x=>{keep.push(x);return`\u0001${String.fromCharCode(96+keep.length)}\u0001`});
+    if(m=s.match(R(`${NUM}\\s*(?:x|×|\\*|times)\\s*${NUM}`))){const[a,b]=[m[1],m[2]],f=/[.$]/.test(a)&&!/[.$]/.test(b);q=+(f?b:a).replace('$','');p=price(f?a:b);cut(m[0])}
+    else if(m=s.match(R(`(?:\\b(?:at|for)|@)?\\s*${NUM}\\s*(?:each\\b|apiece|a piece|ea\\b)`))){p=price(m[1]);cut(m[0])}
+    else if(m=s.match(R(`\\bfor\\s*${NUM}(?: total)?`))){p=price(m[1]);pu='total';cut(m[0])}
+    else if(m=s.match(R(`(?:\\bat|@)\\s*${NUM}`))||s.match(/(\$(?:\d+(?:\.\d+)?|\.\d+))/)||s.match(/.*[\s](\d*\.\d+)/)||s.match(/.*[\s](\d+)(?=\s)/)){p=price(m[1]);const i=s.lastIndexOf(m[1]);if(/^\s*(at|@)/i.test(m[0]))cut(m[0]);else s=s.slice(0,i)+' '+s.slice(i+m[1].length);if(/\btotal\b/i.test(s)){pu='total';cut(/\btotal\b/i)}}
+    s=s.replace(/\u0001(.)\u0001/g,(x,c)=>keep[c.charCodeAt(0)-97]);
+  }
+  if(p===null||!isFinite(p)||p===0)return null;
+  if(q===null&&!u&&((m=s.match(R(`^\\s*(?:add |get )?(\\d{1,3})\\s+(?!pack|count|ct\\b|percent|${UNIT})`)))||(m=s.match(/\s(?:x\s*)?(\d{1,3})\s*$/)))){if(+m[1]){q=+m[1];cut(m[0])}}
+  if(q===null)q=pu==='deal'?n:1;
+  let name=s.replace(/\b(?:each|coupon for|coupon|minus)\b/gi,x=>/coupon/i.test(x)?'coupon':' ').replace(/(?<=\s)off(?=\s)/i,neg?' ':'off').replace(/[,;:$@=]/g,' ').replace(/\s+/g,' ').trim(),prev;
+  do{prev=name;name=name.replace(/^(?:of|at|for|and|then|plus|also|an?|the|add|it's|is|costs?)\s+/i,'').replace(/\s*\b(?:of|at|for|and|an?|the|is|are|was|costs?|weighs?|weighing|that|price)$/i,'').trim()}while(name!==prev);
+  name=name?name[0].toUpperCase()+name.slice(1):neg?'Discount':'Item';
+  let total,calc;
+  if(pu==='total'){total=p;calc=u?`${q} ${u} for ${money(p)}`:q>1?`${q} for ${money(p)}`:''}
+  else if(pu==='deal'){total=q/n*p;calc=(q!==n?`${q} at `:'')+`${n} for ${money(p)}`}
+  else if(GRAMS[pu]){total=q*GRAMS[u]/GRAMS[pu]*p;calc=`${q} ${u} × ${money(p)}/${pu}`}
+  else{total=q*p;calc=q!==1?`${q} × ${money(p)}`:''}
+  if(off){total*=1-off/100;calc=(calc||money(p))+`, ${off}% off`}
+  total=Math.round((total+1e-9)*100)/100;if(neg)total=-total;
+  return{name,calc,total,sure:/[.$]/.test(ps)||+ps>=100,text:src};
+}
+function parse(text){
+  const out=[];let acc='';
+  for(const part of norm(text).split(/\s*[;,\n]\s*|\s+(?=(?:and|plus|then|also)\s)/i)){
+    if(!part)continue;
+    acc=acc?acc+' '+part:part.replace(/^(?:and|plus|then|also)\s+/i,'');
+    const r=parseOne(acc);
+    if(r&&r.sure){out.push(r);acc=''}
+  }
+  if(acc){const r=parseOne(acc);
+    if(r)out.push(r);else if(out.length){const w=parseOne(out.pop().text+' '+acc);if(w)out.push(w)}}
+  return out;
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='grocery-budget-v1';
+let st={budget:0,tax:0,items:[],ts:0},past=[],edit=null;
+const ok=x=>x&&Array.isArray(x.items)&&typeof x.ts==='number';
+const copy=x=>JSON.parse(JSON.stringify(x));
+try{const x=JSON.parse(localStorage.getItem(KEY));if(ok(x))st=x}catch{}
+const cents=n=>Math.round(n*100)/100;
+const spent=(it=st.items)=>cents(it.reduce((a,i)=>a+i.total,0)*(1+(st.tax||0)/100));
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+function save(){st.ts=Date.now();local();draw()}
+function remember(){past.push(copy(st.items));if(past.length>30)past.shift()}
+function draw(){
+  const s=spent(),left=cents(st.budget-s),h=$('head'),L=$('left'),over=st.budget>0&&left<0;
+  h.classList.toggle('over',over);
+  h.style.setProperty('--used',st.budget?Math.max(0,Math.min(100,s/st.budget*100))+'%':'0%');
+  const v=Math.abs(st.budget?left:s).toFixed(2).split('.');
+  L.replaceChildren(el('small','','$'),v[0],el('small','',v[1]),el('em','',!st.budget?'spent':over?'over':'left'));
+  $('spent').textContent=money(s)+' spent';
+  if(document.activeElement!==$('budget'))$('budget').value=st.budget||'';
+  if(document.activeElement!==$('tax'))$('tax').value=st.tax||'';
+  $('list').replaceChildren(...st.items.slice().reverse().map(i=>{
+    const li=el('li',i.id===edit?'on':''),b=el('button');b.type='button';b.setAttribute('aria-label',`Edit ${i.name}, ${money(i.total)}`);
+    b.append(el('span','n',i.name),el('span','t',money(i.total)));if(i.calc)b.append(el('span','m',i.calc));
+    b.onclick=()=>startEdit(i);li.append(b);return li}));
+  const n=st.items.length;$('count').textContent=n?`${n} ${n>1?'items':'item'} in the cart`:'In the cart';
+  $('eg').hidden=n>0;$('clear').hidden=!n;$('undo').hidden=!past.length;
+  preview();
+}
+const command=t=>{let m;
+  if(/^undo\W*$/i.test(t))return{say:'Undo the last change',go:undo};
+  if(m=norm(t).match(/^(?:set )?(?:my |the )?budget (?:is |of |to |at )*\$?(\d+(?:\.\d+)?)$/i))return{say:`Set the budget to ${money(+m[1])}`,go(){st.budget=+m[1];save()}};
+  if(m=t.trim().match(/^(?:remove|delete|take out|put back) (?:the )?(.+?)\W*$/i)){
+    const k=m[1].toLowerCase(),i=st.items.findLast(x=>x.name.toLowerCase().includes(k));
+    return i?{say:`Remove ${i.name}, ${money(i.total)}`,go(){remember();st.items=st.items.filter(x=>x!==i);save()}}:{say:`No “${m[1]}” in the cart`}}
+};
+function preview(){
+  const t=$('say').value,P=$('pre');P.replaceChildren();$('add').disabled=true;
+  $('add').textContent=edit?'Save':'Add';$('editbar').hidden=!edit;
+  if(!t.trim())return;
+  const c=!edit&&command(t);
+  if(c){P.append(el('div',c.go?'':'bad',c.say));$('add').disabled=!c.go;return}
+  const r=parse(t);
+  if(!r.length){P.append(el('div','','Add a price, like “milk 3.49”'));return}
+  let bad=false;
+  for(const i of r){
+    if(i.need){bad=true;P.append(el('div','bad',i.need));continue}
+    const d=el('div');d.append(el('b','',i.name),i.calc?` ${i.calc} = `:' ',el('b','',money(i.total)));P.append(d)}
+  if(bad)return;
+  $('add').disabled=false;
+  if(st.budget){const rest=cents(st.budget-spent([...st.items.filter(i=>i.id!==edit),...r]));
+    P.append(el('div',rest<0?'bad':'',rest<0?`Puts you ${money(-rest)} over budget`:`Leaves ${money(rest)}`))}
+}
+function startEdit(i){edit=i.id;$('say').value=i.text;draw();$('say').focus();scrollTo(0,0)}
+function stop(){edit=null;$('say').value='';draw()}
+function undo(){if(past.length){st.items=past.pop();edit=null;save()}}
+function commit(list){
+  const r=list.map(({name,calc,total,text},k)=>({id:Date.now().toString(36)+k+Math.random().toString(36).slice(2,6),name,calc,total,text}));
+  remember();
+  const at=edit?st.items.findIndex(i=>i.id===edit):-1;
+  if(at>=0)st.items.splice(at,1,...r);else st.items.push(...r);
+  edit=null;$('say').value='';save()}
+$('f').onsubmit=e=>{e.preventDefault();preview();if($('add').disabled)return;
+  const t=$('say').value,c=!edit&&command(t);
+  if(c){$('say').value='';c.go();return}
+  commit(parse(t));$('say').focus()};
+$('say').oninput=preview;
+for(const k of['budget','tax']){$(k).oninput=()=>{const v=parseFloat($(k).value.replace(/[^\d.]/g,''));st[k]=v>0?v:0;save()};
+  $(k).onkeydown=e=>{if(e.key==='Enter')$('say').focus()}}
+$('del').onclick=()=>{remember();st.items=st.items.filter(i=>i.id!==edit);edit=null;$('say').value='';save()};
+$('cancel').onclick=stop;$('undo').onclick=undo;
+$('clear').onclick=()=>{remember();st.items=[];edit=null;$('say').value='';save()};
+$('egs').append(...['milk 3.49','3 yogurts at 1.25','2.3 pounds of chicken at 4.99 a pound','4 avocados at 2 for 5 dollars','coupon 1.50'].map(x=>{const b=el('button','',x);b.type='button';b.onclick=()=>{$('say').value=x;preview();scrollTo(0,0)};return b}));
+draw();
+
+// ---------- voice ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,synth=window.speechSynthesis;
+const QUIET=1400;            // ms of silence that ends an item
+let on=false,rec=null,talking=false,held=null,lock=null,fails=0,next=0,run=0;
+const note=(t,bad)=>{$('heard').textContent=t;$('heard').className=bad?'bad':''};
+const label=()=>{$('talk').setAttribute('aria-pressed',on);$('talkt').textContent=!on?'Start listening':talking?'Speaking':'Listening'};
+const status=()=>{const l=cents(st.budget-spent());return !st.budget?`${money(spent())} so far.`:l<0?`You're over by ${money(-l)}.`:`${money(l)} left.`};
+async function awake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}
+  if(!on){lock?.release();lock=null}}
+function say(t,then){
+  const my=run;let ended=false;
+  const fin=()=>{if(ended)return;ended=true;clearTimeout(w);talking=false;if(my===run){label();then?.()}};
+  // some iPhones never report the end of speech, so don't wait forever
+  const w=setTimeout(()=>{synth?.cancel();fin()},2500+t.length*110);
+  if(!synth||!$('aloud').checked){fin();return}
+  talking=true;label();
+  const u=new SpeechSynthesisUtterance(t.replace(/−/g,'minus '));u.lang='en-US';u.rate=1.1;u.onend=u.onerror=fin;
+  say.u=u;synth.cancel();synth.speak(u);
+}
+const resume=(ms=300)=>{clearTimeout(next);if(on)next=setTimeout(listen,ms)};
+function off(msg,bad){on=false;run++;held=null;clearTimeout(next);const r=rec;rec=null;try{r?.abort()}catch{}
+  synth?.cancel();talking=false;lock?.release?.();lock=null;label();if(msg!=null)note(msg,bad)}
+function listen(){
+  if(!on||rec||talking||document.hidden)return;
+  const r=rec=new SR(),born=Date.now();let text='',timer=0,closed=false;
+  r.lang='en-US';r.continuous=false;r.interimResults=true;r.maxAlternatives=1;
+  const close=()=>{if(closed)return;closed=true;clearTimeout(timer);if(rec!==r)return;rec=null;
+    try{r.abort()}catch{}
+    if(!on)return;
+    if(text.trim()){fails=0;hear(text.trim())}
+    else{fails=Date.now()-born<1000?fails+1:0;
+      fails>5?off('Listening keeps cutting out. Tap to start again.',true):resume(300+fails*400)}};
+  const arm=ms=>{clearTimeout(timer);timer=setTimeout(()=>{try{r.stop()}catch{}setTimeout(close,700)},ms)};
+  r.onresult=e=>{if(closed)return;text=[...e.results].map(x=>x[0].transcript).join(' ');note(text);arm(QUIET)};
+  r.onerror=e=>{
+    if(rec!==r)return;
+    if(e.error==='not-allowed'||e.error==='service-not-allowed')off('Safari can’t use the microphone. Allow it for this site, and turn on Dictation in Settings > General > Keyboard.',true);
+    else if(e.error==='audio-capture')off('No microphone found.',true);
+    else if(e.error==='network')note('Speech needs a connection. Still trying.',true)};
+  r.onend=close;
+  arm(25000);                // refresh a recognizer that has gone silent
+  try{r.start()}catch{close()}
+}
+const named=r=>r.length&&r.every(i=>!i.need&&i.name!=='Item');
+// a bare whole number is a price only when it comes last: "steak 18", not "2 pizzas"
+const priced=(r,t)=>r.length&&r.every(i=>!i.need&&(i.sure||/\d$/.test(norm(t))));
+function hear(t){
+  const back=(m,x)=>{note(x??m);say(m,()=>resume())};
+  const c=t.toLowerCase().replace(/[^\w\s'.$]/g,'').replace(/\.$/,'').trim();
+  if(/^(stop|stop listening|i'm done|all done)$/.test(c)){off('Stopped.');say('Stopped.');return}
+  if(/^(never ?mind|cancel)$/.test(c)){held=null;back('OK.');return}
+  if(/^(undo|undo that|scratch that|take that back)$/.test(c)){held=null;if(past.length){undo();back(`Undone. ${status()}`)}else back('Nothing to undo.');return}
+  if(/(how much|what).*(left|spent|total|have i)|^(total|status)$/.test(c)){back(status());return}
+  const k=command(t);
+  if(k){held=null;if(k.go){k.go();back(`${k.say.replace(/^Set the budget to/,'Budget').replace(/^Remove /,'Removed ')}. ${status()}`)}else back(k.say);return}
+  if(held&&Date.now()>held.until)held=null;
+  let text=t,r=parse(t);
+  if(held&&!(named(r)&&priced(r,t))){
+    const more=held.weight&&/^\$?\d+(\.\d+)?$/.test(norm(t))?norm(t).replace('$','')+' pounds':held.price&&/^\d{1,2}$/.test(norm(t))?'$'+norm(t):t;
+    const j=held.text+' '+more,q=parse(j);
+    if(q.length){text=j;r=q}
+  }
+  const hold=(ask,x={})=>{held={text,until:Date.now()+20000,...x};if(ask)back(ask,`${text} … ${ask}`);else{note(text);resume()}};
+  if(r.some(i=>i.need)){hold('How much does it weigh?',{weight:true});return}
+  if(!r.length||!priced(r,text)){hold(/\d/.test(norm(text))?'What’s the price?':'',{price:true});return}
+  if(!named(r)&&!held){hold('What item is that?');return}
+  held=null;commit(r);
+  const l=r.map(i=>`${i.name}, ${money(i.total)}.`).join(' ');
+  back(`${l} ${status()}`);
+}
+if(!SR){$('voice').hidden=true}
+$('talk').onclick=()=>{
+  if(on){off('');return}
+  on=true;run++;fails=0;label();note('Say an item and its price.');
+  // speaking once inside the tap is what lets iPhones talk later
+  if(synth){synth.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}
+  awake();listen()};
+$('aloud').checked=(()=>{try{return localStorage.getItem(KEY+'-quiet')!=='1'}catch{return true}})();
+$('aloud').onchange=()=>{try{localStorage.setItem(KEY+'-quiet',$('aloud').checked?'0':'1')}catch{}if(!$('aloud').checked)synth?.cancel()};
+document.addEventListener('visibilitychange',()=>{if(!on)return;
+  if(document.hidden){clearTimeout(next);const r=rec;rec=null;try{r?.abort()}catch{}}else{awake();resume(400)}});
+}
+</script></body></html>
