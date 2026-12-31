@@ -78,6 +78,8 @@ function norm(s){
   const W={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19},T={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
   const w=Object.keys(W).join('|'),t=Object.keys(T).join('|');
   s=' '+s.replace(/[’‘]/g,"'").replace(/[.!?]+\s*$/,'').trim()+' ';
+  // dictation often hears a price as a clock time ("3:99", "3:50 PM") or splits it ("$3 99")
+  s=s.replace(/(\d{1,3})\s?:\s?(\d\d)(?!\d)(?:\s*[ap]\.?m\b\.?)?/gi,'$1.$2').replace(/(\$\d{1,3}) (\d\d)(?=\s*$|\s+(?:an?|per|each|and)\b)/gi,'$1.$2');
   s=s.replace(/(\d),(\d{3})\b/g,'$1$2').replace(/½/g,' 1/2').replace(/¼/g,' 1/4').replace(/¾/g,' 3/4');
   s=s.replace(/\bthree[ -]quarters? (?:of )?(?:an? )?(?=pound|lb|ounce|oz|kilo)/gi,'0.75 ');
   // "four ninety-nine" -> 4.99, then remaining number words
